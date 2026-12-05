@@ -21,20 +21,6 @@ def get_current_gsetting_value(user, schema, option)
   return output.strip()
 end
 
-# Wrap the gsettings command so it has:
-#   - HOME pointing at the target user's home (so dconf writes to
-#     the right $HOME/.cache/dconf/user, not root's).
-#   - A D-Bus session bus (dbus-run-session), so dconf-service has
-#     somewhere to commit writes without an X11/Wayland session.
-#     Without this, chef-solo running as root produces:
-#       failed to commit changes to dconf: Cannot autolaunch D-Bus
-#       without X11 $DISPLAY
-# dbus-run-session is in the `dbus` package on every Ubuntu/Debian
-# where dconf runs, so no extra install step is needed.
-def wrap_for_user(gsettings_cmd)
-  "dbus-run-session -- #{gsettings_cmd}"
-end
-
 action :set do
   value = format_value_for_commandline(new_resource.value)
   cmd = "gsettings set #{new_resource.schema} #{new_resource.option} #{value}"
@@ -43,7 +29,7 @@ action :set do
     msg = "Updating gsetting config #{new_resource.schema} #{new_resource.option} "
     msg += "from #{current_value} to #{value}"
     execute msg do
-      command wrap_for_user(cmd)
+      command cmd
       user new_resource.user
       environment 'HOME' => Etc.getpwnam(new_resource.user).dir
     end
@@ -61,7 +47,7 @@ action :reset do
     cmd_mame = "Unsetting gsettings key '#{key}'"
   end
   execute cmd_name do
-    command wrap_for_user(cmd)
+    command cmd
     user new_resource.user
     environment 'HOME' => Etc.getpwnam(new_resource.user).dir
   end
