@@ -1,3 +1,4 @@
+require 'etc'
 
 # Coerces the ruby type into a string that can
 # be passed to gsettings via the command line
@@ -30,6 +31,7 @@ action :set do
     execute msg do
       command cmd
       user new_resource.user
+      environment 'HOME' => Etc.getpwnam(new_resource.user).dir
     end
   end
 end
@@ -47,5 +49,6 @@ action :reset do
   execute cmd_name do
     command cmd
     user new_resource.user
+    environment 'HOME' => Etc.getpwnam(new_resource.user).dir
   end
 end
